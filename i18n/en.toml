@@ -9,6 +9,13 @@ refresh = "Refresh"
 settings = "Settings"
 data_source = "Data source"
 quit = "Quit"
+about = "About"
+
+[about]
+title = "About NightWatcher"
+version = "Version: {version}"
+author = "Author: {author}"
+check_update = "Check for updates"
 
 [settings]
 title = "Settings"

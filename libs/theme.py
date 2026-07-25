@@ -24,7 +24,8 @@ class MainTheme:
     background: str = "#1E1E2E"
     opacity: float = 0.85
     text_color: str = "#FFFFFF"
-    offline_color: str = "#FFAA00"
+    offline_color: str = "#FFAA00"  # 未配置/请求失败
+    stale_color: str = "#F2C94C"  # 数据过时（超过产出周期）
     border_color: str = "#646464"
 
 
@@ -35,6 +36,8 @@ class PanelTheme:
     background: str = "#1E1E2E"
     opacity: float = 0.86
     text_color: str = "#FFFFFF"
+    offline_color: str = "#FFAA00"  # 未配置/请求失败
+    stale_color: str = "#F2C94C"  # 数据过时
     border_color: str = "#506080"
     border_radius: int = 10
 
@@ -81,12 +84,15 @@ DEFAULT_THEME_DICT: dict = {
         "opacity": 0.85,
         "text_color": "#FFFFFF",
         "offline_color": "#FFAA00",
+        "stale_color": "#F2C94C",
         "border_color": "#646464",
     },
     "panel": {
         "background": "#1E1E2E",
         "opacity": 0.86,
         "text_color": "#FFFFFF",
+        "offline_color": "#FFAA00",
+        "stale_color": "#F2C94C",
         "border_color": "#506080",
         "border_radius": 10,
     },

@@ -31,6 +31,7 @@ class FloatWidget(QWidget):
         # 由 App 注入的回调
         self.on_toggle_panel = lambda: None
         self.on_open_settings = lambda: None
+        self.on_open_about = lambda: None
         self.on_select_source = lambda aid: None
         self.on_refresh = lambda: None  # 右键 → 强制刷新
         self.on_moved = lambda: None  # 拖动时通知重定位面板
@@ -42,8 +43,13 @@ class FloatWidget(QWidget):
         self.label.setGeometry(0, 0, 120, 60)
         self.label.setStyleSheet("color: white;")
 
-    def set_value(self, text: str, arrow: str, offline: bool = False):
-        color = self._mt.offline_color if offline else self._mt.text_color
+    def set_value(self, text: str, arrow: str, offline: bool = False, stale: bool = False):
+        if offline:
+            color = self._mt.offline_color
+        elif stale:
+            color = self._mt.stale_color
+        else:
+            color = self._mt.text_color
         self.label.setText(f"{text} {arrow}")
         self.label.setStyleSheet(f"color: {color};")
 
@@ -86,6 +92,7 @@ class FloatWidget(QWidget):
         menu.addAction(i18n.t("menu.refresh"), self.on_refresh)
         menu.addSeparator()
         menu.addAction(i18n.t("menu.settings"), self.on_open_settings)
+        menu.addAction(i18n.t("menu.about"), self.on_open_about)
         if self.sources:
             sub = menu.addMenu(i18n.t("menu.data_source"))
             for aid, name in self.sources:

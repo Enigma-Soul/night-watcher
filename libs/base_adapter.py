@@ -4,9 +4,8 @@
 ``id`` 为唯一标识。**仅 adapter 做网络请求**；``fetch`` 返回统一格式 entries，
 去重/排序交给 ``SGV.merge``。
 
-默认调度为固定间隔轮询（``poll_interval_seconds``）；产出时间固定的数据源
-（如硅基，每 300s 一帧）在子类覆盖 ``note_fetch_result`` / ``next_poll_delay_sec``
-实现自适应预测调度（见 ``adapter/sisensing.py``）。
+默认调度为固定间隔轮询（``poll_interval_seconds``）；子类可覆盖
+``next_poll_delay_sec`` 实现自定义调度（如读取用户配置的刷新间隔）。
 """
 
 from __future__ import annotations
@@ -28,15 +27,10 @@ class BaseAdapter:
 
     id: str = ""  # 子类必须覆盖，唯一标识
     name: str = ""  # 子类必须覆盖，UI 显示名
-    poll_interval_seconds: int = 300  # 数据拉取间隔（秒），子类按实际覆盖
+    poll_interval_seconds: int = 300  # 默认拉取间隔（秒），子类可覆盖
 
     def __init__(self, adapter_config: dict | None = None):
         self.config: dict = adapter_config or {}
-        # 调度阶段标识，供日志/调试；自适应子类会覆盖为 discovery/steady
-        self._phase: str = "fixed"
-        # 服务器-客户端时钟偏差(秒，client−server)，仅用于显示"最后更新"补偿；
-        # 默认 0 即无补偿（本地/同区源），存在时差的子类（如硅基）按观测更新
-        self._clock_offset_sec: float = 0.0
 
     def fetch(self) -> list[dict]:
         """拉取并返回 entries：``[{"date":int_ms,"sgv":int_mgdl,"direction":str}]``。
@@ -52,7 +46,7 @@ class BaseAdapter:
     def display_name(self) -> str:
         return self.name or self.id
 
-    # ---- 调度（默认固定间隔；需时差校准的子类覆盖）----
+    # ---- 调度（默认固定间隔；子类可覆盖 next_poll_delay_sec 自定义）----
 
     def note_fetch_result(self, entries: list[dict]):
         """成功拉取后钩子；默认无操作（固定间隔调度无需维护状态）。"""

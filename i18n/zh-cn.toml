@@ -9,6 +9,13 @@ refresh = "刷新"
 settings = "设置"
 data_source = "数据源"
 quit = "退出"
+about = "关于"
+
+[about]
+title = "关于 NightWatcher"
+version = "版本：{version}"
+author = "作者：{author}"
+check_update = "检查更新"
 
 [settings]
 title = "设置"

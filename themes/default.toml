@@ -9,12 +9,15 @@ background = "#1E1E2E"
 opacity = 0.6
 text_color = "#FFFFFF"
 offline_color = "#FFAA00"
+stale_color = "#F2C94C"
 border_color = "#646464"
 
 [panel]
 background = "#1E1E2E"
 opacity = 0.6
 text_color = "#FFFFFF"
+offline_color = "#FFAA00"
+stale_color = "#F2C94C"
 border_color = "#506080"
 border_radius = 10
 

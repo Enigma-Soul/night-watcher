@@ -29,6 +29,7 @@ DEFAULT_CONFIG: dict = {
             "ss_region": "CN",
             "timeout": 10,
             "retries": 3,
+            "refresh_interval": 5,  # 自动刷新间隔（秒）
         },
         "nightscout": {"ns_url": "", "api_secret": "", "count": 288},
     },

@@ -101,6 +101,7 @@ class InfoPanel(QWidget):
         arrow: str,
         time_ago: str,
         offline: bool,
+        stale: bool,
         chart_entries: list[dict],
         low: int,
         high: int,
@@ -108,7 +109,12 @@ class InfoPanel(QWidget):
         range_hours: int,
         tir: tuple[float, float, float],
     ):
-        color_str = "#FFAA00" if offline else self._pt.text_color
+        if offline:
+            color_str = self._pt.offline_color
+        elif stale:
+            color_str = self._pt.stale_color
+        else:
+            color_str = self._pt.text_color
         self._value_label.setStyleSheet(f"font-size:18px; color:{color_str};")
         self._value_label.setText(f"{value_text} {arrow}")
         self._time_label.setText(time_ago)

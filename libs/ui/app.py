@@ -19,12 +19,17 @@ from libs.config import Config
 from libs.logger import get as get_logger
 from libs.sgv import SGV
 from libs.theme import load_theme
+from libs.version import get_version
 
+from .about_dialog import AboutDialog
 from .float_widget import FloatWidget
 from .info_panel import InfoPanel
 from .settings_dialog import SettingsDialog
 
 _MGDL_PER_MMOLL = 18.018
+
+# 数据过时容差：距 CGM 时间戳超过"产出周期 + 此值"即视为过时（黄色警示）
+_STALE_TOLERANCE_SEC = 5
 
 # Nightscout 方向 → 箭头（覆盖全 7 种 + None/未知 → →）
 _DIRECTION_ARROW = {
@@ -101,11 +106,13 @@ class App:
         self._sched_timer.setSingleShot(True)
         self._sched_timer.timeout.connect(self.refresh)
         self._fetching = False
+        self._fetch_sent_ms = 0  # 最近一次发起 GET 的墙钟时间(ms)，用于"最后更新"显示基准
 
         sources = [(aid, a.display_name()) for aid, a in adapters.items()]
         self.widget.set_sources(sources)
         self.widget.on_toggle_panel = self._toggle_panel
         self.widget.on_open_settings = self.open_settings
+        self.widget.on_open_about = self.open_about
         self.widget.on_select_source = self.switch_source
         self.widget.on_refresh = self.refresh
         self.widget.on_moved = self._position_panel
@@ -137,6 +144,7 @@ class App:
             self.update_ui()
             return
         self._fetch_start = time.perf_counter()
+        self._fetch_sent_ms = int(time.time() * 1000)  # 发起请求的墙钟时间
         get_logger().info("刷新: {}", self.active_id)
         self._fetching = True
         worker = _FetchWorker(adapter)
@@ -172,14 +180,10 @@ class App:
     # ---- 调度 ----
 
     def _schedule_next(self):
-        """委托 adapter 的自适应调度算法计算下次拉取时间。"""
+        """委托 adapter 计算下次拉取时间。"""
         adapter = self.adapters.get(self.active_id)
         delay_sec = adapter.next_poll_delay_sec() if adapter else 60
-        get_logger().debug(
-            "下次拉取: {}s 后 (phase={})",
-            delay_sec,
-            getattr(adapter, "_phase", "?"),
-        )
+        get_logger().debug("下次拉取: {}s 后", delay_sec)
         self._sched_timer.start(int(delay_sec * 1000))
 
     # ---- 切源 / 设置 ----
@@ -207,6 +211,11 @@ class App:
             self.widget,
         )
         dlg.settings_changed.connect(self._on_settings_changed)
+        dlg.exec()
+
+    def open_about(self):
+        """弹出关于对话框（版本号取自 pyproject.toml）。"""
+        dlg = AboutDialog(get_version(), self.widget)
         dlg.exec()
 
     def _on_settings_changed(self, data: dict):
@@ -250,28 +259,37 @@ class App:
         max_sgv = int(gui.get("max", 270))
         hours = int(gui.get("time_range", 6))
 
+        now_ms = int(datetime.now().timestamp() * 1000)
         latest = self.sgv.latest()
+        stale = False
         if latest is None:
             value_text, arrow, time_ago = "--", "→", i18n.t("common.no_data")
         else:
             value_text = self._format_value(latest["sgv"], unit)
             arrow = _DIRECTION_ARROW.get(latest.get("direction"), "→")
-            adapter = self.adapters.get(self.active_id)
-            offset = getattr(adapter, "_clock_offset_sec", 0.0) if adapter else 0.0
-            time_ago = self._time_ago(latest["date"], offset)
+            # 显示基准取 min(发起请求时刻, CGM 时间戳)，避免服务器时间戳超前导致"未来"
+            ref = (
+                min(self._fetch_sent_ms, latest["date"]) if self._fetch_sent_ms else latest["date"]
+            )
+            time_ago = self._time_ago(ref)
+            # 数据过时：距 CGM 时间戳超过产出周期 + 容差
+            if not self._offline:
+                adapter = self.adapters.get(self.active_id)
+                period = adapter.poll_interval_seconds if adapter else 300
+                stale = (now_ms - latest["date"]) / 1000 > period + _STALE_TOLERANCE_SEC
 
-        now_ms = int(datetime.now().timestamp() * 1000)
         start_ms = now_ms - hours * 3600 * 1000
         chart_entries = self.sgv.in_range(start_ms, now_ms)
         tir = self.sgv.tir(low, high, start_ms, now_ms)
 
-        self.widget.set_value(value_text, arrow, offline=self._offline)
+        self.widget.set_value(value_text, arrow, offline=self._offline, stale=stale)
         self._position_panel()
         self.panel.update_data(
             value_text,
             arrow,
             time_ago,
             self._offline,
+            stale,
             chart_entries,
             low,
             high,
@@ -287,10 +305,9 @@ class App:
         return f"{int(sgv)}"
 
     @staticmethod
-    def _time_ago(date_ms: int, clock_offset_sec: float = 0.0) -> str:
-        # 用 adapter 时钟偏差补偿：date 为服务器时间戳，补偿后得到距客户端"现在"的真实秒数
+    def _time_ago(date_ms: int) -> str:
         now_ms = int(datetime.now().timestamp() * 1000)
-        diff_sec = (now_ms - date_ms) / 1000 - clock_offset_sec
+        diff_sec = (now_ms - date_ms) / 1000
         if diff_sec < 10:
             return i18n.t("time.just_now")
         if diff_sec < 60:

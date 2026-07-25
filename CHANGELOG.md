@@ -1,3 +1,23 @@
+# 0.2.1
+
+### Feat(adapter)
+
+- sisensing 删除 `discovery -> steady` 自适应时差调度算法（窗口期难匹配），改为用户可配的固定间隔轮询：新增 `refresh_interval` 配置项（默认 5s），设置对话框可编辑；`BaseAdapter` 清理 `_phase`/`_clock_offset_sec` 遗留字段，保留 `note_fetch_result`/`next_poll_delay_sec` 扩展点
+
+### Feat(ui)
+
+- "最后更新"时间基准取 `min(发起请求时刻, CGM 时间戳)`，避免服务器时间戳超前导致显示"未来"；移除旧的时钟偏差补偿
+- 数据过时黄色警示：距 CGM 时间戳超过"产出周期 + 5s"时悬浮窗与面板数值变黄，新增 `stale_color` 写入 `MainTheme`/`PanelTheme`（`#F2C94C`）；`PanelTheme` 补 `offline_color` 替换硬编码 `#FFAA00`
+- 右键新增"关于"界面：应用名 / 版本号（运行时读 `pyproject.toml`）/ 作者 / "检查更新"跳转 Github releases
+
+### Fix(ui)
+
+- adapter 设置字段标签统一用键名（`refresh_interval:` 与 `ss_token:`/`timeout:` 一致），移除多余的 i18n 注入
+
+### Chore
+
+- 打包命令（`CLAUDE.md` + `reusable.yml`）加 `--add-data "pyproject.toml;."`，供关于界面运行时读取版本号
+
 # 0.2.0
 
 ### Feat(i18n)
