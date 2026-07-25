@@ -27,12 +27,12 @@ _TIME_OPTIONS = [1, 6, 12, 24]
 
 # 各 adapter 需在设置里编辑的配置键（key 含 token/secret 时密码模式）
 _ADAPTER_FIELDS = {
-    "sisensing": ["ss_token", "ss_region", "timeout", "retries"],
+    "sisensing": ["ss_token", "ss_region", "timeout", "retries", "refresh_interval"],
     "nightscout": ["ns_url", "api_secret", "count"],
 }
 
 # 整型字段：保存时转 int，避免 config 存成字符串（adapter 的 int() 兜底之外再加一道）
-_INT_FIELDS = {"timeout", "retries", "count"}
+_INT_FIELDS = {"timeout", "retries", "count", "refresh_interval"}
 
 
 class SettingsDialog(QDialog):
