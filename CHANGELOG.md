@@ -1,3 +1,9 @@
+# 0.2.2
+
+### Fix(adapter)
+
+- 修复 NightScout 直接填写 API Secret 时认证失败的问题，同时兼容已填写的 SHA-1 摘要。请使用无需重定向的站点地址。
+
 # 0.2.1
 
 ### Feat(adapter)

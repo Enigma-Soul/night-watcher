@@ -6,6 +6,9 @@ adapter（见用户约定）。仅拉取，``sgv`` 已是 mg/dL，直通。
 
 from __future__ import annotations
 
+import hashlib
+import re
+
 import requests
 
 from libs.base_adapter import BaseAdapter, FetchError
@@ -25,13 +28,21 @@ class NightscoutAdapter(BaseAdapter):
             raise FetchError("NightScout ns_url 未配置", adapter_id=self.id)
         url = f"{ns_url}/api/v1/entries.json"
         headers = {"Accept": "application/json"}
-        secret = self.config.get("api_secret", "")
+        secret = self.config.get("api_secret", "").strip()
         if secret:
-            headers["api-secret"] = secret
+            # 兼容旧配置中已经计算好的 SHA-1 摘要。
+            if re.fullmatch(r"[0-9a-fA-F]{40}", secret):
+                headers["api-secret"] = secret.lower()
+            else:
+                headers["api-secret"] = hashlib.sha1(secret.encode()).hexdigest()
         params = {"count": int(self.config.get("count", 288))}
         timeout = int(self.config.get("timeout", 10))
         try:
-            r = requests.get(url, headers=headers, params=params, timeout=timeout)
+            r = requests.get(
+                url, headers=headers, params=params, timeout=timeout, allow_redirects=False
+            )
+            if r.is_redirect:
+                raise FetchError("NightScout 请配置重定向后的站点地址", adapter_id=self.id)
             r.raise_for_status()
             raw = r.json()
         except (requests.RequestException, ValueError) as e:
